@@ -1,0 +1,131 @@
+/* Ahmad Nuseirat portfolio: behaviours. No libraries, nothing sent anywhere. */
+(function () {
+  'use strict';
+  var doc = document.documentElement;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = matchMedia('(pointer: fine)').matches;
+
+  /* theme (remembered on this device) */
+  try { var saved = localStorage.getItem('an-theme'); if (saved) doc.dataset.theme = saved; } catch (e) {}
+  var themeBtn = document.querySelector('.theme');
+  if (themeBtn) themeBtn.addEventListener('click', function () {
+    var dark = doc.dataset.theme !== 'dark';
+    doc.dataset.theme = dark ? 'dark' : 'light';
+    try { localStorage.setItem('an-theme', doc.dataset.theme); } catch (e) {}
+  });
+
+  /* top bar + reading progress */
+  var bar = document.querySelector('.topbar'), prog = document.querySelector('.progress');
+  function onScroll() {
+    if (bar) bar.classList.toggle('solid', scrollY > 30);
+    if (prog) { var h = doc.scrollHeight - innerHeight; prog.style.setProperty('--p', (h > 0 ? scrollY / h * 100 : 0) + '%'); }
+    timeline();
+  }
+  addEventListener('scroll', onScroll, { passive: true });
+
+  /* mobile menu */
+  var tog = document.querySelector('.nav-toggle');
+  if (tog) tog.addEventListener('click', function () {
+    var open = bar.classList.toggle('open'); tog.setAttribute('aria-expanded', open);
+  });
+
+  /* page transition: a curtain wipes before moving to another page of this site */
+  var curtain = document.querySelector('.curtain');
+  document.querySelectorAll('a[href]').forEach(function (a) {
+    var href = a.getAttribute('href');
+    if (!href || href.charAt(0) === '#' || /^(https?:|mailto:|tel:)/.test(href) || a.hasAttribute('download') || a.target) return;
+    a.addEventListener('click', function (e) {
+      if (reduce || e.metaKey || e.ctrlKey) return;
+      e.preventDefault(); curtain.classList.add('in');
+      setTimeout(function () { location.href = href; }, 420);
+    });
+  });
+  addEventListener('pageshow', function () { if (curtain) curtain.classList.remove('in'); });
+
+  /* reveal on scroll, counters, skill bars */
+  function countUp(el) {
+    if (el.dataset.done) return; el.dataset.done = 1;
+    var to = +el.dataset.to, suf = el.dataset.suffix || '', pre = el.dataset.prefix || '', t0 = performance.now(), dur = 1600;
+    if (reduce) { el.textContent = pre + to.toLocaleString() + suf; return; }
+    (function step(t) {
+      var p = Math.min((t - t0) / dur, 1), v = Math.round(to * (1 - Math.pow(1 - p, 4)));
+      el.textContent = pre + v.toLocaleString() + suf; if (p < 1) requestAnimationFrame(step);
+    })(t0);
+  }
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in'); io.unobserve(e.target);
+      e.target.querySelectorAll('[data-to]').forEach(countUp);
+      if (e.target.dataset.to) countUp(e.target);
+    });
+  }, { threshold: .14 });
+  document.querySelectorAll('.rv,.bar,[data-to]').forEach(function (el) { io.observe(el); });
+  setTimeout(function () { document.querySelectorAll('.rv,.bar').forEach(function (el) { el.classList.add('in'); }); document.querySelectorAll('[data-to]').forEach(countUp); }, 4000);
+
+  /* timeline: the gold rail fills as you scroll; steps light up as it reaches them */
+  var tl = document.querySelector('.timeline');
+  function timeline() {
+    if (!tl) return;
+    var r = tl.getBoundingClientRect(), mid = innerHeight * .6;
+    var p = Math.max(0, Math.min(1, (mid - r.top) / r.height));
+    tl.style.setProperty('--prog', (p * 100) + '%');
+    tl.querySelectorAll('.step').forEach(function (s) { s.classList.toggle('on', s.getBoundingClientRect().top < mid); });
+  }
+
+  /* card spotlight follows the pointer */
+  document.querySelectorAll('.card').forEach(function (c) {
+    c.addEventListener('pointermove', function (e) {
+      var r = c.getBoundingClientRect();
+      c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
+
+  /* portrait tilts with the pointer; buttons lean toward it */
+  var card3d = document.querySelector('.card3d'), head = document.querySelector('.head');
+  if (card3d && head && fine && !reduce) {
+    head.addEventListener('pointermove', function (e) {
+      var r = head.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      card3d.style.setProperty('--ry', (x * 12).toFixed(2) + 'deg'); card3d.style.setProperty('--rx', (-y * 10).toFixed(2) + 'deg');
+    });
+    head.addEventListener('pointerleave', function () { card3d.style.setProperty('--ry', '0deg'); card3d.style.setProperty('--rx', '0deg'); });
+  }
+  if (fine && !reduce) document.querySelectorAll('.btn').forEach(function (b) {
+    b.addEventListener('pointermove', function (e) {
+      var r = b.getBoundingClientRect();
+      b.style.transform = 'translate(' + ((e.clientX - r.left - r.width / 2) * .15) + 'px,' + ((e.clientY - r.top - r.height / 2) * .25) + 'px)';
+    });
+    b.addEventListener('pointerleave', function () { b.style.transform = ''; });
+  });
+
+  /* hero background: a slow network of gold points (supply-chain motif) */
+  var cv = document.querySelector('.head canvas');
+  if (cv && !reduce) {
+    var ctx = cv.getContext('2d'), pts = [], W, H, dpr = Math.min(devicePixelRatio || 1, 2), mouse = { x: -999, y: -999 };
+    function size() {
+      W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.round(W * H / 16000); pts = [];
+      for (var i = 0; i < n; i++) pts.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3 });
+    }
+    head.addEventListener('pointermove', function (e) { var r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
+    head.addEventListener('pointerleave', function () { mouse.x = mouse.y = -999; });
+    (function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (var i = 0; i < pts.length; i++) {
+        var a = pts[i]; a.x += a.vx; a.y += a.vy;
+        if (a.x < 0 || a.x > W) a.vx *= -1; if (a.y < 0 || a.y > H) a.vy *= -1;
+        for (var j = i + 1; j < pts.length; j++) {
+          var b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < 130) { ctx.strokeStyle = 'rgba(242,196,107,' + (1 - d / 130) * .35 + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+        }
+        var md = Math.hypot(a.x - mouse.x, a.y - mouse.y);
+        if (md < 170) { ctx.strokeStyle = 'rgba(255,226,166,' + (1 - md / 170) * .6 + ')'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(242,196,107,.9)'; ctx.beginPath(); ctx.arc(a.x, a.y, 1.8, 0, 6.3); ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    })();
+    size(); addEventListener('resize', size);
+  }
+
+  onScroll();
+})();
