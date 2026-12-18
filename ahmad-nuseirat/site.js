@@ -48,7 +48,7 @@
     var to = +el.dataset.to, suf = el.dataset.suffix || '', pre = el.dataset.prefix || '', t0 = performance.now(), dur = 1600;
     if (reduce) { el.textContent = pre + to.toLocaleString() + suf; return; }
     (function step(t) {
-      var p = Math.min((t - t0) / dur, 1), v = Math.round(to * (1 - Math.pow(1 - p, 4)));
+      var p = Math.max(0, Math.min((t - t0) / dur, 1)), v = Math.max(0, Math.round(to * (1 - Math.pow(1 - p, 4))));
       el.textContent = pre + v.toLocaleString() + suf; if (p < 1) requestAnimationFrame(step);
     })(t0);
   }
