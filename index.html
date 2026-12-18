@@ -165,7 +165,7 @@ function render() {
   while (nodes.length < MIN_BUBBLES) nodes.push({ soon: true, color: '#33506f' });
 
   // random places with a minimum gap, so bubbles never overlap
-  const rx = portrait ? 136 : 146, ry = 52, gapX = 26, gapY = 40, mX = rx + 12, mY = ry + 22;
+  const rx = portrait ? 150 : 162, ry = 52, gapX = 26, gapY = 40, mX = rx + 12, mY = ry + 22;
   let best = null;
   for (let attempt = 0; attempt < 80 && !best; attempt++) {
     const placed = [];
@@ -259,10 +259,10 @@ function render() {
       const dot = el('circle', { cx: x - rx + 26, cy: y, r: 6, fill: color }, s);
       el('animate', { attributeName: 'r', values: '6;8;6', dur: '2.4s', begin: (r() * 2).toFixed(2) + 's', repeatCount: 'indefinite' }, dot);
     }
-    const tx = p.photo ? x + 24 : x + 6;
+    const tx = p.photo ? x + 34 : x + 6;   // centred in the space right of the photo
     el('text', { class: 'name first', x: tx, y: y - 17, 'font-size': 13, fill: '#dbe6f3' }, s).textContent = p.first;
     el('text', { class: 'name last', x: tx, y: y + 2, 'font-size': 16.5, fill: '#ffffff' }, s).textContent = p.last;
-    el('text', { class: 'name spec', x: tx, y: y + 22, 'font-size': 9.5, fill: color }, s).textContent = p.spec.toUpperCase();
+    el('text', { class: 'name spec', x: tx, y: y + 22, 'font-size': 9, fill: color }, s).textContent = p.spec.toUpperCase();
     // hint shown on hover
     const cta = el('g', { class: 'cta' }, s);
     el('circle', { cx: x + rx - 24, cy: y, r: 13, fill: color }, cta);
