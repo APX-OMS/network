@@ -99,7 +99,7 @@
   });
 
   /* hero background: a slow network of gold points (supply-chain motif) */
-  var cv = document.querySelector('.head canvas');
+  var cv = document.querySelector('.head canvas:not([data-bg])');
   if (cv && !reduce) {
     var ctx = cv.getContext('2d'), pts = [], W, H, dpr = Math.min(devicePixelRatio || 1, 2), mouse = { x: -999, y: -999 };
     function size() {
