@@ -96,14 +96,15 @@
    link:   folder name followed by "/", or a full web address.
    photo:  square photo in the photos folder.
    tags:   optional extra words people can search for (companies, countries).
+   flag:   nationality flag, a file name in photos/flags (lk, jo, in, eg ...).
    orgs:   organisations they worked for. Two people who share one are colleagues,
            and only their connection fires. */
 const people = [
-  { first: "CHAMILA T", last: "GAMAGE",   spec: "Planning & Supply Chain", link: "https://chamilat87.github.io/", photo: "photos/chamila-gamage.jpg?v=5", orgs: ["Hi-Tech Apparel", "Classic Fashion Apparel", "Hirdaramani Group"], tags: "Hi-Tech Apparel Classic Fashion Thailand Jordan Sri Lanka PPC" },
-  { first: "AHMAD",     last: "NUSEIRAT", spec: "General Management",      link: "ahmad-nuseirat/", photo: "photos/ahmad-nuseirat.jpg?v=2", orgs: ["Classic Fashion Apparel", "EPIC Group", "Best Knit"], tags: "Classic Fashion EPIC Group Petra Apparel JGATE Jordan consultant" },
-  { first: "UDANA",     last: "WIJESINGHE", spec: "Production & Operations", link: "udana-wijesinghe/", photo: "photos/udana-wijesinghe.jpg?v=2", orgs: ["Brandix", "MAS Holdings"], tags: "Brandix MAS Holdings MAS Linea Sri Lanka Kandy production lean six sigma line balancing industrial engineering" },
-  { first: "SNEHASISH", last: "DEY", spec: "Industrial Engineering", link: "snehasish-dey/", photo: "photos/snehasish-dey.jpg?v=1", orgs: ["Hi-Tech Apparel", "Shahi Exports", "EPIC Group", "Vardhman"], tags: "Hi-Tech Apparel Shahi Exports EPIC Group Vardhman Thailand Bangladesh Jordan India operational excellence OE IE GSD lean" },
-  { first: "MAHMOUD", last: "YOUSSEF", spec: "Planning & Supply Chain", link: "mahmoud-youssef/", photo: "photos/mahmoud-youssef.jpg?v=1", orgs: ["Heather Tex", "Jade Textile", "Annex Group", "Cairo Cotton Center", "Delta Textile"], tags: "Heather Tex Jade Textile Annex Group Cairo Cotton Center Delta Textile Egypt Cairo yarn knitting planning Fast React SAP" },
+  { first: "CHAMILA T", last: "GAMAGE",   spec: "Planning & Supply Chain", link: "https://chamilat87.github.io/", photo: "photos/chamila-gamage.jpg?v=5", orgs: ["Hi-Tech Apparel", "Classic Fashion Apparel", "Hirdaramani Group"], flag: "lk", tags: "Sri Lankan Hi-Tech Apparel Classic Fashion Thailand Jordan Sri Lanka PPC" },
+  { first: "AHMAD",     last: "NUSEIRAT", spec: "General Management",      link: "ahmad-nuseirat/", photo: "photos/ahmad-nuseirat.jpg?v=2", orgs: ["Classic Fashion Apparel", "EPIC Group", "Best Knit"], flag: "jo", tags: "Jordanian Classic Fashion EPIC Group Petra Apparel JGATE Jordan consultant" },
+  { first: "UDANA",     last: "WIJESINGHE", spec: "Production & Operations", link: "udana-wijesinghe/", photo: "photos/udana-wijesinghe.jpg?v=2", orgs: ["Brandix", "MAS Holdings"], flag: "lk", tags: "Sri Lankan Brandix MAS Holdings MAS Linea Sri Lanka Kandy production lean six sigma line balancing industrial engineering" },
+  { first: "SNEHASISH", last: "DEY", spec: "Industrial Engineering", link: "snehasish-dey/", photo: "photos/snehasish-dey.jpg?v=1", orgs: ["Hi-Tech Apparel", "Shahi Exports", "EPIC Group", "Vardhman"], flag: "in", tags: "Indian Hi-Tech Apparel Shahi Exports EPIC Group Vardhman Thailand Bangladesh Jordan India operational excellence OE IE GSD lean" },
+  { first: "MAHMOUD", last: "YOUSSEF", spec: "Planning & Supply Chain", link: "mahmoud-youssef/", photo: "photos/mahmoud-youssef.jpg?v=1", orgs: ["Heather Tex", "Jade Textile", "Annex Group", "Cairo Cotton Center", "Delta Textile"], flag: "eg", tags: "Egyptian Heather Tex Jade Textile Annex Group Cairo Cotton Center Delta Textile Egypt Cairo yarn knitting planning Fast React SAP" },
 ];
 const specialities = {                 // speciality : colour
   "General Management":      "#F2C46B",
@@ -329,6 +330,13 @@ function render() {
       el('animate', { attributeName: 'opacity', values: '.9;.3;.9', dur: '3s', begin: (r() * 2).toFixed(2) + 's', repeatCount: 'indefinite' }, ringA);
       el('image', { href: p.photo, x: px - pr, y: y - pr, width: pr * 2, height: pr * 2, 'clip-path': `url(#${cid})`, preserveAspectRatio: 'xMidYMid slice' }, s);
       el('circle', { cx: px, cy: y, r: pr, fill: 'none', stroke: color, 'stroke-width': 2.5 }, s);
+      if (p.flag) {   // nationality flag on the photo's lower right
+        const fx = px + pr * .72, fy = y + pr * .72, fr = 11, fid = 'flag' + i;
+        const fc = el('clipPath', { id: fid }, defs); el('circle', { cx: fx, cy: fy, r: fr }, fc);
+        el('circle', { cx: fx, cy: fy, r: fr + 2.5, fill: '#0b1f36' }, s);
+        el('image', { href: 'photos/flags/' + p.flag + '.svg', x: fx - fr, y: fy - fr, width: fr * 2, height: fr * 2, 'clip-path': `url(#${fid})`, preserveAspectRatio: 'xMidYMid slice' }, s);
+        el('circle', { cx: fx, cy: fy, r: fr, fill: 'none', stroke: 'rgba(255,255,255,.85)', 'stroke-width': 1.4 }, s);
+      }
     } else {
       const dot = el('circle', { cx: x - rx + 26, cy: y, r: 6, fill: color }, s);
       el('animate', { attributeName: 'r', values: '6;8;6', dur: '2.4s', begin: (r() * 2).toFixed(2) + 's', repeatCount: 'indefinite' }, dot);
