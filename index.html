@@ -94,10 +94,11 @@
    spec:   their speciality. It must match a name in "specialities"
            below; that sets the colour.
    link:   folder name followed by "/", or a full web address.
+   photo:  square photo in the photos folder.
    tags:   optional extra words people can search for (companies, countries). */
 const people = [
-  { first: "CHAMILA T", last: "GAMAGE",   spec: "Planning & Supply Chain", link: "https://chamilat87.github.io/", tags: "Hi-Tech Apparel Classic Fashion Thailand Jordan Sri Lanka PPC" },
-  { first: "AHMAD",     last: "NUSEIRAT", spec: "General Management",      link: "ahmad-nuseirat/", tags: "Classic Fashion EPIC Group Petra Apparel JGATE Jordan consultant" },
+  { first: "CHAMILA T", last: "GAMAGE",   spec: "Planning & Supply Chain", link: "https://chamilat87.github.io/", photo: "photos/chamila-gamage.jpg", tags: "Hi-Tech Apparel Classic Fashion Thailand Jordan Sri Lanka PPC" },
+  { first: "AHMAD",     last: "NUSEIRAT", spec: "General Management",      link: "ahmad-nuseirat/", photo: "photos/ahmad-nuseirat.jpg", tags: "Classic Fashion EPIC Group Petra Apparel JGATE Jordan consultant" },
 ];
 const specialities = {                 // speciality : colour
   "General Management":      "#F2C46B",
@@ -164,7 +165,7 @@ function render() {
   while (nodes.length < MIN_BUBBLES) nodes.push({ soon: true, color: '#33506f' });
 
   // random places with a minimum gap, so bubbles never overlap
-  const rx = portrait ? 120 : 122, ry = 52, gapX = 26, gapY = 40, mX = rx + 12, mY = ry + 22;
+  const rx = portrait ? 136 : 146, ry = 52, gapX = 26, gapY = 40, mX = rx + 12, mY = ry + 22;
   let best = null;
   for (let attempt = 0; attempt < 80 && !best; attempt++) {
     const placed = [];
@@ -245,9 +246,20 @@ function render() {
     el('rect', { class: 'halo', x: x - rx - 7, y: y - ry - 7, width: rx * 2 + 14, height: ry * 2 + 14, rx: ry + 7, fill: 'none', stroke: color, 'stroke-width': 1, 'stroke-opacity': .5 }, s);
     el('rect', { x: x - rx, y: y - ry, width: rx * 2, height: ry * 2, rx: ry, fill: '#0f2746', filter: 'url(#shadow)' }, s);
     el('rect', { x: x - rx, y: y - ry, width: rx * 2, height: ry * 2, rx: ry, fill: `url(#${gid})`, stroke: color, 'stroke-width': 2.2 }, s);
-    const dot = el('circle', { cx: x - rx + 26, cy: y, r: 6, fill: color }, s);
-    el('animate', { attributeName: 'r', values: '6;8;6', dur: '2.4s', begin: (r() * 2).toFixed(2) + 's', repeatCount: 'indefinite' }, dot);
-    const tx = x + 6;
+    // photo in a colour ring (falls back to a dot if no photo)
+    const px = x - rx + 44, pr = 33;
+    if (p.photo) {
+      const cid = 'clip' + i; const cp = el('clipPath', { id: cid }, defs); el('circle', { cx: px, cy: y, r: pr }, cp);
+      const ringA = el('circle', { cx: px, cy: y, r: pr + 4, fill: 'none', stroke: color, 'stroke-width': 2, opacity: .9 }, s);
+      el('animate', { attributeName: 'r', values: `${pr + 4};${pr + 7};${pr + 4}`, dur: '3s', begin: (r() * 2).toFixed(2) + 's', repeatCount: 'indefinite' }, ringA);
+      el('animate', { attributeName: 'opacity', values: '.9;.3;.9', dur: '3s', begin: (r() * 2).toFixed(2) + 's', repeatCount: 'indefinite' }, ringA);
+      el('image', { href: p.photo, x: px - pr, y: y - pr, width: pr * 2, height: pr * 2, 'clip-path': `url(#${cid})`, preserveAspectRatio: 'xMidYMid slice' }, s);
+      el('circle', { cx: px, cy: y, r: pr, fill: 'none', stroke: color, 'stroke-width': 2.5 }, s);
+    } else {
+      const dot = el('circle', { cx: x - rx + 26, cy: y, r: 6, fill: color }, s);
+      el('animate', { attributeName: 'r', values: '6;8;6', dur: '2.4s', begin: (r() * 2).toFixed(2) + 's', repeatCount: 'indefinite' }, dot);
+    }
+    const tx = p.photo ? x + 24 : x + 6;
     el('text', { class: 'name first', x: tx, y: y - 17, 'font-size': 13, fill: '#dbe6f3' }, s).textContent = p.first;
     el('text', { class: 'name last', x: tx, y: y + 2, 'font-size': 16.5, fill: '#ffffff' }, s).textContent = p.last;
     el('text', { class: 'name spec', x: tx, y: y + 22, 'font-size': 9.5, fill: color }, s).textContent = p.spec.toUpperCase();
