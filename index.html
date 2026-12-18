@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Professional Portfolios</title>
+<meta name="description" content="Portfolios of apparel and manufacturing professionals.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg1: #0b1f36; --bg2: #050f1d; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: 'Montserrat', Arial, sans-serif; display: flex; flex-direction: column;
+    background: radial-gradient(ellipse at 50% 45%, var(--bg1) 0%, var(--bg2) 78%); color: #c9d6e6; overflow: hidden;
+  }
+  body { overflow-x: hidden; overflow-y: auto; }
+  #map { flex: 1; width: 100%; min-height: 0; display: block; }
+  .top { display: flex; justify-content: center; padding: 22px 16px 0; }
+  .search { position: relative; width: min(460px, 92vw); }
+  .search input { width: 100%; box-sizing: border-box; padding: 13px 44px 13px 46px; border-radius: 30px; border: 1px solid #24466c; background: rgba(15,39,70,.75); color: #fff; font: 400 14px 'Montserrat', Arial, sans-serif; letter-spacing: .5px; outline: none; transition: border-color .25s, box-shadow .25s; }
+  .search input::placeholder { color: #6f87a3; }
+  .search input:focus { border-color: #6FD6C6; box-shadow: 0 0 0 4px rgba(111,214,198,.12); }
+  .search svg { position: absolute; left: 17px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; stroke: #8ea4bf; }
+  .search .clear { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: #8ea4bf; font-size: 18px; cursor: pointer; display: none; }
+  .search.has .clear { display: block; }
+  .count { text-align: center; font-size: 11px; letter-spacing: 2px; color: #6f87a3; text-transform: uppercase; height: 16px; margin-top: 8px; }
+  #legend span { cursor: pointer; padding: 4px 10px; border-radius: 14px; border: 1px solid transparent; transition: all .2s; }
+  #legend span:hover { border-color: #24466c; color: #fff; }
+  #legend span.on { border-color: currentColor; color: #fff; }
+  #map.searching .wrap { opacity: .22; filter: saturate(.3); }
+  #map.searching .match .wrap { opacity: 1; filter: none; }
+  #map.searching .match .halo { opacity: 1; }
+  #map.searching .link { opacity: .2; }
+  #legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; padding: 4px 16px 16px; font-size: 10.5px; letter-spacing: 2px; text-transform: uppercase; color: #8ea4bf; }
+  #legend span { display: inline-flex; align-items: center; gap: 8px; }
+  #legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  /* entrance */
+  .link { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 1.2s ease forwards; animation-delay: var(--d); transition: stroke-opacity .35s, stroke-width .35s, opacity .35s; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .node { opacity: 0; animation: pop .7s cubic-bezier(.2,.9,.3,1.3) forwards; animation-delay: var(--d); }
+  @keyframes pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+  .node, .float, .shape { transform-box: fill-box; transform-origin: center; }
+  .done .link { animation: none; stroke-dashoffset: 0; }
+  .done .node { animation: none; opacity: 1; }
+
+  /* idle float */
+  .float { animation: float 6s ease-in-out infinite; animation-delay: var(--f); }
+  @keyframes float { 0%,100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
+
+  /* hover: focus one person, dim the rest, light up their connections */
+  .shape, .wrap { transition: transform .35s cubic-bezier(.2,.9,.3,1.3), filter .35s ease, opacity .35s ease; }
+  a.node { cursor: pointer; }
+  a.node:focus { outline: none; }
+  .soon { pointer-events: none; }
+  #map.hovering .wrap { opacity: .32; filter: saturate(.4); }
+  #map.hovering .hot .wrap { opacity: 1; filter: none; }
+  #map.hovering .link { opacity: .25; }
+  #map.hovering .link.hot { opacity: 1; stroke-opacity: 1 !important; stroke-width: 2.6; }
+  #map.hovering .fire { opacity: .15; }
+  .node.hot.me .shape { transform: scale(1.08); filter: url(#glow); }
+  .cta { opacity: 0; transition: opacity .3s ease, transform .3s ease; transform: translateX(-8px); transform-box: fill-box; }
+  .node.hot.me .cta { opacity: 1; transform: translateX(0); }
+  .halo { opacity: 0; transition: opacity .35s ease; }
+  .node.hot.me .halo { opacity: 1; }
+
+  .name { font-family: 'Montserrat', Arial, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .first { font-weight: 300; letter-spacing: 2.5px; }
+  .last { font-weight: 700; letter-spacing: 2.5px; }
+  .spec { font-weight: 600; letter-spacing: 1.6px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .link, .node, .float { animation: none !important; opacity: 1; stroke-dashoffset: 0; }
+    .fire, .burst { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="top"><div class="search" id="sbox">
+  <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <input id="q" type="search" placeholder="Search by name, speciality or company" aria-label="Search people" autocomplete="off">
+  <button class="clear" id="clr" aria-label="Clear search">&times;</button>
+</div></div>
+<div class="count" id="count"></div>
+<svg id="map" role="img" aria-label="Portfolio map"></svg>
+<div id="legend"></div>
+
+<script>
+/* ================= EDIT HERE =================
+   people: one line per person. Everyone is shown the same way,
+           placed randomly on each visit.
+   spec:   their speciality. It must match a name in "specialities"
+           below; that sets the colour.
+   link:   folder name followed by "/", or a full web address.
+   tags:   optional extra words people can search for (companies, countries). */
+const people = [
+  { first: "CHAMILA T", last: "GAMAGE",   spec: "Planning & Supply Chain", link: "https://chamilat87.github.io/", tags: "Hi-Tech Apparel Classic Fashion Thailand Jordan Sri Lanka PPC" },
+  { first: "AHMAD",     last: "NUSEIRAT", spec: "General Management",      link: "ahmad-nuseirat/", tags: "Classic Fashion EPIC Group Petra Apparel JGATE Jordan consultant" },
+];
+const specialities = {                 // speciality : colour
+  "General Management":      "#F2C46B",
+  "Planning & Supply Chain": "#6FD6C6",
+  "Factory Operations":      "#8FB2F5",
+  "Quality Assurance":       "#EE9A9A",
+  "Industrial Engineering":  "#B7DD84",
+  "Merchandising":           "#C9A6EE",
+  "Finance":                 "#F2A779",
+  "Technology & Data":       "#7FCBF0",
+};
+const MIN_BUBBLES = 8;   // empty "coming soon" places shown until you have this many people
+/* ============================================= */
+
+const svg = document.getElementById('map'), NS = 'http://www.w3.org/2000/svg';
+const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const seed = Math.floor(Math.random() * 1e9);   // one random layout per visit
+function rng(s) { return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// legend: only the specialities in use
+document.getElementById('legend').innerHTML = [...new Set(people.map(p => p.spec))].map(s => {
+  const c = specialities[s] || '#A7B4C8';
+  return `<span data-spec="${s}" style="color:${c}" role="button" tabindex="0"><i style="background:${c};box-shadow:0 0 8px ${c}"></i><b style="color:#a9bbd1;font-weight:400">${s}</b></span>`;
+}).join('');
+
+// an impulse racing along a connection
+function fireOnce(path, len, color, fromStart, dur, layer) {
+  if (reduceMotion) return;
+  const seg = 50;
+  const s = el('path', { class: 'burst', d: path.getAttribute('d'), fill: 'none', stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-dasharray': `${seg} ${len + seg}`, filter: 'url(#glow)' }, layer);
+  const a = s.animate([{ strokeDashoffset: fromStart ? seg : -len, opacity: 1 }, { strokeDashoffset: fromStart ? -len : seg, opacity: .9 }], { duration: dur, easing: 'cubic-bezier(.45,0,.55,1)' });
+  a.onfinish = () => s.remove();
+}
+
+let allNodes = [];
+function render() {
+  svg.innerHTML = ''; allNodes = [];
+  const r = rng(seed);
+  // the map grows (and the page scrolls) as more people are added; bubbles keep their size
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  const portrait = vh > vw * 1.15;
+  const total = Math.max(people.length, MIN_BUBBLES);
+  const W = portrait ? 600 : Math.max(1100, Math.min(vw, 1700));
+  const avail = Math.max(vh - 170, 420);                          // room left for the map on screen
+  const fitH = avail * W / vw, needH = total * (portrait ? 150 : 86000 / W);
+  const H = Math.max(fitH, needH);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.style.flex = 'none'; svg.style.height = Math.round(H * vw / W) + 'px';
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+  const defs = el('defs', {}, svg);
+  const glow = el('filter', { id: 'glow', x: '-50%', y: '-50%', width: '200%', height: '200%' }, defs);
+  el('feGaussianBlur', { stdDeviation: 6, result: 'b' }, glow);
+  const m = el('feMerge', {}, glow); el('feMergeNode', { in: 'b' }, m); el('feMergeNode', { in: 'SourceGraphic' }, m);
+  const shadow = el('filter', { id: 'shadow', x: '-30%', y: '-30%', width: '160%', height: '180%' }, defs);
+  el('feDropShadow', { dx: 0, dy: 6, stdDeviation: 7, 'flood-color': '#000', 'flood-opacity': .5 }, shadow);
+  const pat = el('pattern', { id: 'dots', width: 28, height: 28, patternUnits: 'userSpaceOnUse' }, defs);
+  el('circle', { cx: 2, cy: 2, r: 1, fill: '#ffffff', opacity: .05 }, pat);
+  el('rect', { width: W, height: H, fill: 'url(#dots)' }, svg);
+
+  const nodes = people.map(p => ({ ...p, color: specialities[p.spec] || '#A7B4C8' }));
+  while (nodes.length < MIN_BUBBLES) nodes.push({ soon: true, color: '#33506f' });
+
+  // random places with a minimum gap, so bubbles never overlap
+  const rx = portrait ? 120 : 122, ry = 52, gapX = 26, gapY = 40, mX = rx + 12, mY = ry + 22;
+  let best = null;
+  for (let attempt = 0; attempt < 80 && !best; attempt++) {
+    const placed = [];
+    for (const n of nodes) {
+      let ok = false;
+      for (let k = 0; k < 400 && !ok; k++) {
+        const x = mX + r() * (W - 2 * mX), y = mY + r() * (H - 2 * mY);
+        if (placed.every(p => Math.abs(p.x - x) > 2 * rx + gapX || Math.abs(p.y - y) > 2 * ry + gapY)) { placed.push({ x, y }); ok = true; }
+      }
+      if (!ok) break;
+    }
+    if (placed.length === nodes.length) best = placed;
+  }
+  if (!best) {
+    const cols = portrait ? 2 : 4, rows = Math.ceil(nodes.length / cols);
+    best = nodes.map((_, i) => ({ x: mX + (i % cols) * (W - 2 * mX) / Math.max(cols - 1, 1), y: mY + Math.floor(i / cols) * (H - 2 * mY) / Math.max(rows - 1, 1) }));
+  }
+  nodes.forEach((n, i) => { n.x = best[i].x; n.y = best[i].y; n.edges = []; });
+
+  // each bubble connects to its two nearest neighbours
+  const edgeMap = new Map();
+  nodes.forEach((a, i) => {
+    nodes.map((b, j) => [j, Math.hypot(a.x - b.x, a.y - b.y)]).filter(([j]) => j !== i)
+      .sort((p, q) => p[1] - q[1]).slice(0, 2)
+      .forEach(([j]) => { const k = [Math.min(i, j), Math.max(i, j)]; edgeMap.set(k.join('-'), k); });
+  });
+
+  const lines = el('g', {}, svg), sparks = el('g', {}, svg), bursts = el('g', {}, svg), layer = el('g', {}, svg);
+
+  [...edgeMap.values()].forEach(([i, j], k) => {
+    const a = nodes[i], b = nodes[j], live = !a.soon || !b.soon;
+    // always a curve: control points pushed sideways from the straight line
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+    const bend = (0.22 + r() * 0.18) * L * (r() < .5 ? -1 : 1), twist = r() < .5 ? -0.55 : 0.8;
+    const c1x = a.x + dx * .3 + nx * bend, c1y = a.y + dy * .3 + ny * bend;
+    const c2x = a.x + dx * .7 + nx * bend * twist, c2y = a.y + dy * .7 + ny * bend * twist;
+    const d = `M${a.x.toFixed(1)},${a.y.toFixed(1)} C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+    const color = !a.soon ? a.color : b.color;
+
+    const path = el('path', { class: 'link', d, fill: 'none', stroke: color, 'stroke-width': live ? 1.6 : 1, 'stroke-opacity': live ? .45 : .5, 'stroke-linecap': 'round' }, lines);
+    const len = path.getTotalLength();
+    path.style.setProperty('--len', Math.ceil(len) + 2);
+    path.style.setProperty('--d', (0.8 + k * 0.05) + 's');
+    const edge = { path, len, color, i, j };
+    a.edges.push(edge); b.edges.push(edge);
+
+    // neuron firing: impulses race along the curves at random moments
+    if (!live && r() < .5) return;
+    const dur = live ? 1.1 + r() * .6 : 1.8 + r() * .8, gap = live ? 1.5 + r() * 3.5 : 4 + r() * 6;
+    const total = (dur + gap).toFixed(2) + 's', begin = (2.2 + r() * 3).toFixed(2) + 's', end = (dur / (dur + gap)).toFixed(3);
+    const seg = live ? 46 : 30, fwd = r() < .5, s0 = fwd ? seg : -len, s1 = fwd ? -len : seg;
+    const spark = el('path', { class: 'fire', d, fill: 'none', stroke: live ? '#ffffff' : color, 'stroke-width': live ? 2.6 : 1.6, 'stroke-linecap': 'round', 'stroke-dasharray': `${seg} ${len + seg}`, 'stroke-dashoffset': s0, opacity: 0, filter: 'url(#glow)' }, sparks);
+    el('animate', { attributeName: 'stroke-dashoffset', values: `${s0};${s1};${s1}`, keyTimes: `0;${end};1`, calcMode: 'spline', keySplines: '.45 0 .55 1;0 0 1 1', dur: total, begin, repeatCount: 'indefinite' }, spark);
+    el('animate', { attributeName: 'opacity', values: `0;${live ? 1 : .6};${live ? 1 : .6};0;0`, keyTimes: `0;.03;${(end * .9).toFixed(3)};${end};1`, dur: total, begin, repeatCount: 'indefinite' }, spark);
+    if (live) el('animate', { attributeName: 'stroke-opacity', values: '.45;.9;.45;.45', keyTimes: `0;${(end * .5).toFixed(3)};${end};1`, dur: total, begin, repeatCount: 'indefinite' }, path);
+  });
+
+  const order = shuffle(nodes.map((_, i) => i), r);
+  nodes.forEach((p, i) => {
+    const { x, y, color } = p, delay = 0.1 + order.indexOf(i) * 0.1;
+    const g = p.soon ? el('g', { class: 'node soon' }, layer)
+                     : el('a', { class: 'node', href: p.link, 'aria-label': `${p.first} ${p.last}, ${p.spec}` }, layer);
+    p.g = g; p.text = `${p.first} ${p.last} ${p.spec} ${p.tags || ''}`.toLowerCase(); if (!p.soon) allNodes.push(p);
+    g.style.setProperty('--d', delay + 's');
+    const f = el('g', { class: 'float' }, g); f.style.setProperty('--f', (r() * 6).toFixed(2) + 's');
+    el('rect', { x: x - rx, y: y - ry, width: rx * 2, height: ry * 2, rx: ry, fill: '#081628' }, f);   // solid backing hides lines
+    const wrap = el('g', { class: 'wrap' }, f);
+    const s = el('g', { class: 'shape' }, wrap);
+    if (p.soon) {
+      el('rect', { x: x - rx, y: y - ry, width: rx * 2, height: ry * 2, rx: ry, fill: '#0a1c32', stroke: '#33506f', 'stroke-width': 1.4, 'stroke-dasharray': '6 6' }, s);
+      el('text', { class: 'name first', x, y, 'font-size': 12, fill: '#55708e' }, s).textContent = 'COMING SOON';
+      return;
+    }
+    const gid = 'grad' + i;
+    const lg = el('linearGradient', { id: gid, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    el('stop', { offset: '0%', 'stop-color': '#ffffff', 'stop-opacity': .13 }, lg);
+    el('stop', { offset: '100%', 'stop-color': '#ffffff', 'stop-opacity': .02 }, lg);
+    el('rect', { class: 'halo', x: x - rx - 7, y: y - ry - 7, width: rx * 2 + 14, height: ry * 2 + 14, rx: ry + 7, fill: 'none', stroke: color, 'stroke-width': 1, 'stroke-opacity': .5 }, s);
+    el('rect', { x: x - rx, y: y - ry, width: rx * 2, height: ry * 2, rx: ry, fill: '#0f2746', filter: 'url(#shadow)' }, s);
+    el('rect', { x: x - rx, y: y - ry, width: rx * 2, height: ry * 2, rx: ry, fill: `url(#${gid})`, stroke: color, 'stroke-width': 2.2 }, s);
+    const dot = el('circle', { cx: x - rx + 26, cy: y, r: 6, fill: color }, s);
+    el('animate', { attributeName: 'r', values: '6;8;6', dur: '2.4s', begin: (r() * 2).toFixed(2) + 's', repeatCount: 'indefinite' }, dot);
+    const tx = x + 6;
+    el('text', { class: 'name first', x: tx, y: y - 17, 'font-size': 13, fill: '#dbe6f3' }, s).textContent = p.first;
+    el('text', { class: 'name last', x: tx, y: y + 2, 'font-size': 16.5, fill: '#ffffff' }, s).textContent = p.last;
+    el('text', { class: 'name spec', x: tx, y: y + 22, 'font-size': 9.5, fill: color }, s).textContent = p.spec.toUpperCase();
+    // hint shown on hover
+    const cta = el('g', { class: 'cta' }, s);
+    el('circle', { cx: x + rx - 24, cy: y, r: 13, fill: color }, cta);
+    el('path', { d: `M${x + rx - 30},${y} h11 m-4.5,-4.5 l4.5,4.5 l-4.5,4.5`, fill: 'none', stroke: '#0b1f36', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, cta);
+    el('title', {}, g).textContent = 'View portfolio';
+
+    // hover / keyboard focus
+    let timer;
+    const on = () => {
+      svg.classList.add('hovering');
+      g.classList.add('hot', 'me');
+      p.edges.forEach(e => {
+        e.path.classList.add('hot');
+        const other = nodes[e.i === i ? e.j : e.i];
+        other.g.classList.add('hot');
+        fireOnce(e.path, e.len, e.color, e.i === i, 650, bursts);
+      });
+      clearInterval(timer);
+      timer = setInterval(() => p.edges.forEach(e => fireOnce(e.path, e.len, e.color, e.i === i, 650, bursts)), 900);
+    };
+    const off = () => {
+      clearInterval(timer);
+      svg.classList.remove('hovering');
+      svg.querySelectorAll('.hot').forEach(n => n.classList.remove('hot', 'me'));
+    };
+    g.addEventListener('mouseenter', on); g.addEventListener('focus', on);
+    g.addEventListener('mouseleave', off); g.addEventListener('blur', off);
+  });
+}
+
+// ---------- search and speciality filter ----------
+const q = document.getElementById('q'), sbox = document.getElementById('sbox'), countEl = document.getElementById('count');
+let specFilter = '';
+function applySearch() {
+  const term = q.value.trim().toLowerCase();
+  sbox.classList.toggle('has', !!term);
+  document.querySelectorAll('#legend span').forEach(s => s.classList.toggle('on', s.dataset.spec === specFilter));
+  if (!term && !specFilter) { svg.classList.remove('searching'); allNodes.forEach(n => n.g.classList.remove('match')); countEl.textContent = ''; return; }
+  const words = term.split(/\s+/).filter(Boolean);
+  let hits = [];
+  allNodes.forEach(n => {
+    const ok = words.every(w => n.text.includes(w)) && (!specFilter || n.spec === specFilter);
+    n.g.classList.toggle('match', ok); if (ok) hits.push(n);
+  });
+  svg.classList.add('searching');
+  countEl.textContent = hits.length ? `${hits.length} ${hits.length === 1 ? 'person' : 'people'} found` + (hits.length === 1 ? ' · press Enter to open' : '') : 'No one found';
+  if (hits[0]) hits[0].g.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  return hits;
+}
+q.addEventListener('input', applySearch);
+q.addEventListener('keydown', e => { if (e.key === 'Enter') { const h = applySearch() || []; if (h.length === 1) location.href = h[0].link; } if (e.key === 'Escape') { q.value = ''; applySearch(); } });
+document.getElementById('clr').onclick = () => { q.value = ''; applySearch(); q.focus(); };
+document.getElementById('legend').addEventListener('click', e => { const s = e.target.closest('span'); if (!s) return; specFilter = specFilter === s.dataset.spec ? '' : s.dataset.spec; applySearch(); });
+document.getElementById('legend').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click(); });
+
+render();
+setTimeout(() => document.body.classList.add('done'), 3500);   // safety net: always show everything
+let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { render(); applySearch(); }, 150); });
+</script>
+</body>
+</html>
