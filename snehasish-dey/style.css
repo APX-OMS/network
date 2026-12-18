@@ -251,3 +251,6 @@ footer a{color:var(--gold-ink);text-decoration:none}
 .cycle.in .cstep .n{border-color:var(--gold);color:var(--gold-ink);box-shadow:0 0 0 6px rgba(127,127,127,.08)}
 .cstep h3{font-size:15px;margin:0 0 6px;line-height:1.3}.cstep p{font-size:13px;color:var(--muted);margin:0;line-height:1.5}
 @media (max-width:900px){.cycle{grid-template-columns:1fr 1fr;gap:26px}.cycle::before,.cycle .fill{display:none}}
+
+/* keep badges off the face */
+.portrait .b1{top:auto;bottom:22%}.portrait .b2{bottom:auto;top:7%}
