@@ -95,11 +95,13 @@
            below; that sets the colour.
    link:   folder name followed by "/", or a full web address.
    photo:  square photo in the photos folder.
-   tags:   optional extra words people can search for (companies, countries). */
+   tags:   optional extra words people can search for (companies, countries).
+   orgs:   organisations they worked for. Two people who share one are colleagues,
+           and only their connection fires. */
 const people = [
-  { first: "CHAMILA T", last: "GAMAGE",   spec: "Planning & Supply Chain", link: "https://chamilat87.github.io/", photo: "photos/chamila-gamage.jpg", tags: "Hi-Tech Apparel Classic Fashion Thailand Jordan Sri Lanka PPC" },
-  { first: "AHMAD",     last: "NUSEIRAT", spec: "General Management",      link: "ahmad-nuseirat/", photo: "photos/ahmad-nuseirat.jpg", tags: "Classic Fashion EPIC Group Petra Apparel JGATE Jordan consultant" },
-  { first: "UDANA",     last: "WIJESINGHE", spec: "Production & Operations", link: "udana-wijesinghe/", photo: "photos/udana-wijesinghe.jpg", tags: "Brandix MAS Holdings MAS Linea Sri Lanka Kandy production lean six sigma line balancing industrial engineering" },
+  { first: "CHAMILA T", last: "GAMAGE",   spec: "Planning & Supply Chain", link: "https://chamilat87.github.io/", photo: "photos/chamila-gamage.jpg?v=4", orgs: ["Hi-Tech Apparel", "Classic Fashion Apparel", "Hirdaramani Group"], tags: "Hi-Tech Apparel Classic Fashion Thailand Jordan Sri Lanka PPC" },
+  { first: "AHMAD",     last: "NUSEIRAT", spec: "General Management",      link: "ahmad-nuseirat/", photo: "photos/ahmad-nuseirat.jpg?v=2", orgs: ["Classic Fashion Apparel", "EPIC Group", "Best Knit"], tags: "Classic Fashion EPIC Group Petra Apparel JGATE Jordan consultant" },
+  { first: "UDANA",     last: "WIJESINGHE", spec: "Production & Operations", link: "udana-wijesinghe/", photo: "photos/udana-wijesinghe.jpg?v=2", orgs: ["Brandix", "MAS Holdings"], tags: "Brandix MAS Holdings MAS Linea Sri Lanka Kandy production lean six sigma line balancing industrial engineering" },
 ];
 const specialities = {                 // speciality : colour
   "General Management":      "#F2C46B",
@@ -194,13 +196,51 @@ function render() {
       .forEach(([j]) => { const k = [Math.min(i, j), Math.max(i, j)]; edgeMap.set(k.join('-'), k); });
   });
 
+  // two people are only linked if they worked in the same organisation
+  [...edgeMap.entries()].forEach(([key, [i, j]]) => {
+    const a = nodes[i], b = nodes[j];
+    if (!a.soon && !b.soon && !(a.orgs || []).some(o => (b.orgs || []).includes(o))) edgeMap.delete(key);
+  });
+  const nearEdge = new Set(edgeMap.keys());
+  // how many sample points of a candidate curve fall inside other bubbles
+  function crossings(a, b, bend, twist, i, j) {
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+    const p1 = [a.x + dx * .3 + nx * bend, a.y + dy * .3 + ny * bend], p2 = [a.x + dx * .7 + nx * bend * twist, a.y + dy * .7 + ny * bend * twist];
+    let n = 0;
+    for (let t = 0.02; t < 1; t += 0.02) {
+      const u = 1 - t, x = u*u*u*a.x + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*b.x, y = u*u*u*a.y + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*b.y;
+      if (x < 8 || x > W - 8 || y < 8 || y > H - 8) n += 2;
+      nodes.forEach((c, k) => { if (k !== i && k !== j && Math.abs(x - c.x) < rx + 10 && Math.abs(y - c.y) < ry + 10) n++; });
+    }
+    return n;
+  }
+
+  // colleagues: people who worked in the same organisation
+  const shared = new Map();
+  nodes.forEach((a, i) => nodes.forEach((b, j) => {
+    if (j <= i || a.soon || b.soon) return;
+    const common = (a.orgs || []).filter(o => (b.orgs || []).includes(o));
+    if (!common.length) return;
+    const key = i + '-' + j; shared.set(key, common);
+    if (!edgeMap.has(key)) edgeMap.set(key, [i, j]);      // join colleagues who were not already linked
+  }));
+
   const lines = el('g', {}, svg), sparks = el('g', {}, svg), bursts = el('g', {}, svg), layer = el('g', {}, svg);
 
   [...edgeMap.values()].forEach(([i, j], k) => {
     const a = nodes[i], b = nodes[j], live = !a.soon || !b.soon;
     // always a curve: control points pushed sideways from the straight line
     const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
-    const bend = (0.22 + r() * 0.18) * L * (r() < .5 ? -1 : 1), twist = r() < .5 ? -0.55 : 0.8;
+    let bend = (0.22 + r() * 0.18) * L * (r() < .5 ? -1 : 1), twist = r() < .5 ? -0.55 : 0.8;
+    // a line added only to join colleagues must not pass under anyone else's bubble
+    // no line may pass under a third bubble: keep the random curve if it is clear, otherwise pick a clear one
+    if (!nearEdge.has(i + '-' + j) || crossings(a, b, bend, twist, i, j) > 0) {
+      let bestHits = nearEdge.has(i + '-' + j) ? crossings(a, b, bend, twist, i, j) : Infinity;
+      [[0.25,1],[-0.25,1],[0.45,1],[-0.45,1],[0.7,1],[-0.7,1],[0.25,-0.55],[-0.25,-0.55],[0.95,1],[-0.95,1]].forEach(([f, tw]) => {
+        const hits = crossings(a, b, f * L, tw, i, j);
+        if (hits < bestHits) { bestHits = hits; bend = f * L; twist = tw; }
+      });
+    }
     const c1x = a.x + dx * .3 + nx * bend, c1y = a.y + dy * .3 + ny * bend;
     const c2x = a.x + dx * .7 + nx * bend * twist, c2y = a.y + dy * .7 + ny * bend * twist;
     const d = `M${a.x.toFixed(1)},${a.y.toFixed(1)} C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
@@ -212,12 +252,15 @@ function render() {
     path.style.setProperty('--d', (0.8 + k * 0.05) + 's');
     const edge = { path, len, color, i, j };
     a.edges.push(edge); b.edges.push(edge);
+    const common = shared.get(i + '-' + j);
+    if (common) el('title', {}, path).textContent = 'Both worked at ' + common.join(', ');
 
-    // neuron firing: impulses race along the curves at random moments
+    // neuron firing: only between colleagues (same organisation)
     if (!live && r() < .5) return;
     const dur = live ? 1.1 + r() * .6 : 1.8 + r() * .8, gap = live ? 1.5 + r() * 3.5 : 4 + r() * 6;
     const total = (dur + gap).toFixed(2) + 's', begin = (2.2 + r() * 3).toFixed(2) + 's', end = (dur / (dur + gap)).toFixed(3);
     const seg = live ? 46 : 30, fwd = r() < .5, s0 = fwd ? seg : -len, s1 = fwd ? -len : seg;
+    if (!common) return;
     const spark = el('path', { class: 'fire', d, fill: 'none', stroke: live ? '#ffffff' : color, 'stroke-width': live ? 2.6 : 1.6, 'stroke-linecap': 'round', 'stroke-dasharray': `${seg} ${len + seg}`, 'stroke-dashoffset': s0, opacity: 0, filter: 'url(#glow)' }, sparks);
     el('animate', { attributeName: 'stroke-dashoffset', values: `${s0};${s1};${s1}`, keyTimes: `0;${end};1`, calcMode: 'spline', keySplines: '.45 0 .55 1;0 0 1 1', dur: total, begin, repeatCount: 'indefinite' }, spark);
     el('animate', { attributeName: 'opacity', values: `0;${live ? 1 : .6};${live ? 1 : .6};0;0`, keyTimes: `0;.03;${(end * .9).toFixed(3)};${end};1`, dur: total, begin, repeatCount: 'indefinite' }, spark);
