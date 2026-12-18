@@ -215,6 +215,31 @@ function render() {
     return n;
   }
 
+  function curvePts(a, b, bend, twist) {
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+    const p1 = [a.x + dx * .3 + nx * bend, a.y + dy * .3 + ny * bend], p2 = [a.x + dx * .7 + nx * bend * twist, a.y + dy * .7 + ny * bend * twist];
+    const pts = [];
+    for (let t = 0; t <= 1.0001; t += 0.04) { const u = 1 - t; pts.push([u*u*u*a.x + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*b.x, u*u*u*a.y + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*b.y]); }
+    return pts;
+  }
+  function segX(p, q, r2, s2) {
+    const d = (q[0]-p[0])*(s2[1]-r2[1]) - (q[1]-p[1])*(s2[0]-r2[0]); if (Math.abs(d) < 1e-9) return false;
+    const t = ((r2[0]-p[0])*(s2[1]-r2[1]) - (r2[1]-p[1])*(s2[0]-r2[0])) / d, u = ((r2[0]-p[0])*(q[1]-p[1]) - (r2[1]-p[1])*(q[0]-p[0])) / d;
+    return t > 0 && t < 1 && u > 0 && u < 1;
+  }
+  const placed = [];   // curves already drawn, to count line-on-line crossings
+  function lineCross(pts, i, j) {
+    let n = 0;
+    placed.forEach(c => {
+      if (c.i === i || c.j === i || c.i === j || c.j === j) {   // lines leaving the same bubble: only count real crossings away from it
+        for (let a = 3; a < pts.length - 3; a++) for (let b = 3; b < c.pts.length - 3; b++) if (segX(pts[a], pts[a+1], c.pts[b], c.pts[b+1])) n++;
+      } else {
+        for (let a = 0; a < pts.length - 1; a++) for (let b = 0; b < c.pts.length - 1; b++) if (segX(pts[a], pts[a+1], c.pts[b], c.pts[b+1])) n++;
+      }
+    });
+    return n;
+  }
+
   // colleagues: people who worked in the same organisation
   const shared = new Map();
   nodes.forEach((a, i) => nodes.forEach((b, j) => {
@@ -227,20 +252,23 @@ function render() {
 
   const lines = el('g', {}, svg), sparks = el('g', {}, svg), bursts = el('g', {}, svg), layer = el('g', {}, svg);
 
-  [...edgeMap.values()].forEach(([i, j], k) => {
+  [...edgeMap.values()].sort((p, q) => (nodes[q[0]].soon || nodes[q[1]].soon ? 0 : 1) - (nodes[p[0]].soon || nodes[p[1]].soon ? 0 : 1)).forEach(([i, j], k) => {
     const a = nodes[i], b = nodes[j], live = !a.soon || !b.soon;
     // always a curve: control points pushed sideways from the straight line
     const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
     let bend = (0.22 + r() * 0.18) * L * (r() < .5 ? -1 : 1), twist = r() < .5 ? -0.55 : 0.8;
-    // a line added only to join colleagues must not pass under anyone else's bubble
-    // no line may pass under a third bubble: keep the random curve if it is clear, otherwise pick a clear one
-    if (!nearEdge.has(i + '-' + j) || crossings(a, b, bend, twist, i, j) > 0) {
-      let bestHits = nearEdge.has(i + '-' + j) ? crossings(a, b, bend, twist, i, j) : Infinity;
-      [[0.25,1],[-0.25,1],[0.45,1],[-0.45,1],[0.7,1],[-0.7,1],[0.25,-0.55],[-0.25,-0.55],[0.95,1],[-0.95,1]].forEach(([f, tw]) => {
-        const hits = crossings(a, b, f * L, tw, i, j);
-        if (hits < bestHits) { bestHits = hits; bend = f * L; twist = tw; }
+    // pick the curve that crosses no bubble and as few other lines as possible
+    const score = (bd, tw) => crossings(a, b, bd, tw, i, j) * 10 + lineCross(curvePts(a, b, bd, tw), i, j) * 4;
+    let best = score(bend, twist);
+    if (best > 0) {
+      [[0.22,1],[-0.22,1],[0.35,1],[-0.35,1],[0.5,1],[-0.5,1],[0.7,1],[-0.7,1],[0.3,-0.55],[-0.3,-0.55],[0.9,1],[-0.9,1],[0.12,1],[-0.12,1]].forEach(([f, tw]) => {
+        const sc = score(f * L, tw);
+        if (sc < best) { best = sc; bend = f * L; twist = tw; }
       });
     }
+    const colleagues = !a.soon && !b.soon;
+    if (!colleagues && best > 0) return;          // a decorative line that would cross something is simply left out
+    placed.push({ i, j, pts: curvePts(a, b, bend, twist) });
     const c1x = a.x + dx * .3 + nx * bend, c1y = a.y + dy * .3 + ny * bend;
     const c2x = a.x + dx * .7 + nx * bend * twist, c2y = a.y + dy * .7 + ny * bend * twist;
     const d = `M${a.x.toFixed(1)},${a.y.toFixed(1)} C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
