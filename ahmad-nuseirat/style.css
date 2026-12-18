@@ -171,9 +171,9 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 footer a{color:var(--gold-ink);text-decoration:none}
 
 /* reveal on scroll */
-.rv{opacity:0;transform:translateY(34px);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:var(--dl,0s)}
+.rv{opacity:0;transform:translateY(56px) scale(.98);transition:opacity 1s var(--ease),transform 1.1s var(--ease);transition-delay:var(--dl,0s);will-change:opacity,transform}
 .rv.in{opacity:1;transform:none}
-.rv-l{transform:translateX(-40px)}.rv-r{transform:translateX(40px)}
+.rv-l{transform:translateX(-70px)}.rv-r{transform:translateX(70px)}
 .rv-l.in,.rv-r.in{transform:none}
 
 /* progress bar on top */
@@ -228,3 +228,6 @@ footer a{color:var(--gold-ink);text-decoration:none}
 
 .topbar.solid,.topbar.open{background:rgba(26,43,69,.96)}
 .head canvas{opacity:.5}
+
+/* scroll progress line */
+.progress{position:fixed;left:0;top:0;height:3px;width:100%;background:var(--gold);transform-origin:0 50%;transform:scaleX(0);z-index:200;pointer-events:none}

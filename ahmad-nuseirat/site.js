@@ -59,9 +59,14 @@
       e.target.querySelectorAll('[data-to]').forEach(countUp);
       if (e.target.dataset.to) countUp(e.target);
     });
-  }, { threshold: .14 });
+  }, { threshold: 0, rootMargin: '0px 0px -12% 0px' });
   document.querySelectorAll('.rv,.bar,.board,[data-to]').forEach(function (el) { io.observe(el); });
-  setTimeout(function () { document.querySelectorAll('.rv,.bar,.board').forEach(function (el) { el.classList.add('in'); }); document.querySelectorAll('[data-to]').forEach(countUp); }, 4000);
+  /* sections animate when scrolled into view; only what is already above the screen on load is shown at once */
+  document.querySelectorAll('.rv,.bar,.board').forEach(function (el) { if (el.getBoundingClientRect().bottom < 0) el.classList.add('in'); });
+  /* scroll progress line */
+  var prog = document.createElement('div'); prog.className = 'progress'; document.body.appendChild(prog);
+  var onScroll = function () { var h = document.documentElement.scrollHeight - innerHeight; prog.style.transform = 'scaleX(' + (h > 0 ? scrollY / h : 0) + ')'; };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   /* timeline: the gold rail fills as you scroll; steps light up as it reaches them */
   var tl = document.querySelector('.timeline');
