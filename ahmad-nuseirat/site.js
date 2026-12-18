@@ -129,3 +129,8 @@
 
   onScroll();
 })();
+
+/* testimonials rotate */
+(function(){var qs=[].slice.call(document.querySelectorAll('.q')),ds=[].slice.call(document.querySelectorAll('.qdots button')),i=0,t;
+function show(n){i=n%qs.length;qs.forEach(function(x,k){x.classList.toggle('on',k===i)});ds.forEach(function(d,k){d.classList.toggle('on',k===i)});}
+if(qs.length){show(0);ds.forEach(function(d,k){d.onclick=function(){show(k);clearInterval(t);t=setInterval(function(){show(i+1)},7000)}});t=setInterval(function(){show(i+1)},7000);}})();

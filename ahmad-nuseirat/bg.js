@@ -53,7 +53,7 @@
         roundRect(x, L.y - 6, it.w, 12, 4); ctx.fill();
         stations.forEach(function (sx) {                            // a flash as a bundle passes a station
           var dd = Math.abs(x + it.w / 2 - sx);
-          if (dd < 10) { ctx.globalAlpha = (1 - dd / 10) * .7; ctx.fillStyle = '#ffe2a6'; ctx.beginPath(); ctx.arc(sx, L.y, 5, 0, 6.3); ctx.fill(); }
+          if (dd < 10) { ctx.globalAlpha = (1 - dd / 10) * .7; ctx.fillStyle = '#CFE0F5'; ctx.beginPath(); ctx.arc(sx, L.y, 5, 0, 6.3); ctx.fill(); }
         });
         ctx.globalAlpha = 1;
       });
@@ -77,13 +77,13 @@
   function drawGrowth(t) {
     ctx.clearRect(0, 0, W, H);
     // horizontal gridlines like a chart
-    ctx.strokeStyle = 'rgba(242,196,107,.06)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(120,170,230,.06)'; ctx.lineWidth = 1;
     for (var y = H; y > 0; y -= 54) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
     // skyline of bars, breathing slowly
     var bw = W / bars.length;
     bars.forEach(function (b, i) {
       var h = H * (b.h + Math.sin(t * .6 + b.ph) * .025);
-      var g = ctx.createLinearGradient(0, H - h, 0, H); g.addColorStop(0, 'rgba(242,196,107,.16)'); g.addColorStop(1, 'rgba(242,196,107,.02)');
+      var g = ctx.createLinearGradient(0, H - h, 0, H); g.addColorStop(0, 'rgba(120,170,230,.16)'); g.addColorStop(1, 'rgba(120,170,230,.02)');
       ctx.fillStyle = g; ctx.fillRect(i * bw + 4, H - h, bw - 8, h);
     });
     // the trend line draws itself upward, holds, then redraws
@@ -94,14 +94,14 @@
     ctx.beginPath(); ctx.moveTo(pts[0][0], H);
     for (var k = 0; k <= last; k++) ctx.lineTo(pts[k][0], pts[k][1]);
     ctx.lineTo(pts[last][0], H); ctx.closePath();
-    var ga = ctx.createLinearGradient(0, 0, 0, H); ga.addColorStop(0, 'rgba(242,196,107,.18)'); ga.addColorStop(1, 'rgba(242,196,107,0)');
+    var ga = ctx.createLinearGradient(0, 0, 0, H); ga.addColorStop(0, 'rgba(120,170,230,.18)'); ga.addColorStop(1, 'rgba(120,170,230,0)');
     ctx.fillStyle = ga; ctx.fill();
     ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
     for (k = 1; k <= last; k++) ctx.lineTo(pts[k][0], pts[k][1]);
-    ctx.strokeStyle = 'rgba(242,196,107,.75)'; ctx.lineWidth = 2.5; ctx.shadowColor = '#F2C46B'; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(120,170,230,.75)'; ctx.lineWidth = 2.5; ctx.shadowColor = '#4F86C6'; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0;
     var hx = pts[last][0], hy = pts[last][1], pr = 5 + Math.sin(t * 5) * 2;
-    ctx.fillStyle = '#ffe2a6'; ctx.beginPath(); ctx.arc(hx, hy, 4, 0, 6.3); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,226,166,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hx, hy, pr + 6, 0, 6.3); ctx.stroke();
+    ctx.fillStyle = '#CFE0F5'; ctx.beginPath(); ctx.arc(hx, hy, 4, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = 'rgba(207,224,245,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(hx, hy, pr + 6, 0, 6.3); ctx.stroke();
     ctx.restore();
   }
 
