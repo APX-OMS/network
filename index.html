@@ -71,6 +71,12 @@
   .last { font-weight: 700; letter-spacing: 2.5px; }
   .spec { font-weight: 600; letter-spacing: 1.6px; }
 
+  @media (max-width: 699px) {
+    .top { padding: 14px 14px 0; }
+    .search { width: 100%; }
+    .search input { font-size: 16px; padding: 12px 40px 12px 44px; }
+    #legend { gap: 8px 12px; font-size: 9.5px; letter-spacing: 1.4px; padding: 8px 12px 22px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .link, .node, .float { animation: none !important; opacity: 1; stroke-dashoffset: 0; }
     .fire, .burst { display: none; }
@@ -106,6 +112,8 @@ const people = [
   { first: "SNEHASISH", last: "DEY", spec: "Industrial Engineering", link: "snehasish-dey/", photo: "photos/snehasish-dey.jpg?v=1", orgs: ["Hi-Tech Apparel", "Shahi Exports", "EPIC Group", "Vardhman"], flag: "in", tags: "Indian Hi-Tech Apparel Shahi Exports EPIC Group Vardhman Thailand Bangladesh Jordan India operational excellence OE IE GSD lean" },
   { first: "MAHMOUD", last: "YOUSSEF", spec: "Planning & Supply Chain", link: "mahmoud-youssef/", photo: "photos/mahmoud-youssef.jpg?v=1", orgs: ["Heather Tex", "Jade Textile", "Annex Group", "Cairo Cotton Center", "Delta Textile"], flag: "eg", tags: "Egyptian Heather Tex Jade Textile Annex Group Cairo Cotton Center Delta Textile Egypt Cairo yarn knitting planning Fast React SAP" },
   { first: "KAANJAN", last: "SELVARAJAH", spec: "Marketing & Commercial", link: "kaanjan-selvarajah/", photo: "photos/kaanjan-selvarajah.jpg?v=1", orgs: ["Jay Jay Mills", "MAS Holdings", "Brandix", "Courtaulds Clothing Lanka"], flag: "lk", tags: "Sri Lankan Jay Jay Mills MAS Intimates MAS Holdings Brandix Courtaulds Sri Lanka marketing commercial P&L brand onboarding NEXT Calvin Klein PVH Thinx" },
+  { first: "MAHMOUD", last: "FAWZI", spec: "Human Resources", link: "mahmoud-fawzi/", photo: "photos/mahmoud-fawzi.jpg?v=3", orgs: ["Calik for Ready Made Garment", "Alex Apparels", "Mass for Ready Made Garment", "Golden Stars Textile", "Alexandria Clothing Company"], flag: "eg", tags: "Egyptian Calik Alex Apparels Mass Golden Stars Textile Alexandria Clothing Egypt Alexandria HR human resources payroll compliance social insurance SPHR" },
+  { first: "ISLAM", last: "MEDHAT", spec: "Industrial Engineering", link: "islam-medhat/", photo: "photos/islam-medhat.jpg?v=1", orgs: ["Heather Tex", "Delta Textile", "Town Team"], flag: "eg", tags: "Egyptian Heather Tex Town Team Delta Galil Delta Textile Egypt Cairo Alexandria industrial engineering IE SMV line balancing time study lean costing" },
 ];
 const specialities = {                 // speciality : colour
   "General Management":      "#F2C46B",
@@ -117,6 +125,7 @@ const specialities = {                 // speciality : colour
   "Finance":                 "#F2A779",
   "Technology & Data":       "#7FCBF0",
   "Marketing & Commercial":  "#B9C4CE",
+  "Human Resources":         "#C9A98A",
 };
 const MIN_BUBBLES = 8;   // empty "coming soon" places shown until you have this many people
 /* ============================================= */
@@ -150,11 +159,12 @@ function render() {
   // the map grows (and the page scrolls) as more people are added; bubbles keep their size
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
   const portrait = vh > vw * 1.15;
-  const total = Math.max(people.length, MIN_BUBBLES);
-  const W = portrait ? 600 : Math.max(1100, Math.min(vw, 1700));
+  const mobile = vw < 700;                                        // phones: one zig-zag column, bigger bubbles
+  const total = mobile ? people.length : Math.max(people.length, MIN_BUBBLES);
+  const W = mobile ? 420 : portrait ? 600 : Math.max(1100, Math.min(vw, 1700));
   const avail = Math.max(vh - 170, 420);                          // room left for the map on screen
   const fitH = avail * W / vw, needH = total * (portrait ? 150 : 86000 / W);
-  const H = Math.max(fitH, needH);
+  const H = mobile ? 70 * 2 + (total - 1) * 138 + 40 : Math.max(fitH, needH);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.style.flex = 'none'; svg.style.height = Math.round(H * vw / W) + 'px';
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
@@ -170,11 +180,15 @@ function render() {
   el('rect', { width: W, height: H, fill: 'url(#dots)' }, svg);
 
   const nodes = people.map(p => ({ ...p, color: specialities[p.spec] || '#A7B4C8' }));
-  while (nodes.length < MIN_BUBBLES) nodes.push({ soon: true, color: '#33506f' });
+  while (!mobile && nodes.length < MIN_BUBBLES) nodes.push({ soon: true, color: '#33506f' });
 
   // random places with a minimum gap, so bubbles never overlap
   const rx = portrait ? 150 : 162, ry = 52, gapX = 26, gapY = 40, mX = rx + 12, mY = ry + 22;
   let best = null;
+  if (mobile) {   // zig-zag column in a random order each visit
+    const ord = shuffle(nodes.map((_, i) => i), r);
+    best = []; ord.forEach((n, k) => { best[n] = { x: W / 2 + (k % 2 ? 42 : -42), y: 90 + k * 138 }; });
+  }
   for (let attempt = 0; attempt < 80 && !best; attempt++) {
     const placed = [];
     for (const n of nodes) {
@@ -402,6 +416,7 @@ document.getElementById('clr').onclick = () => { q.value = ''; applySearch(); q.
 document.getElementById('legend').addEventListener('click', e => { const s = e.target.closest('span'); if (!s) return; specFilter = specFilter === s.dataset.spec ? '' : s.dataset.spec; applySearch(); });
 document.getElementById('legend').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.click(); });
 
+if (document.documentElement.clientWidth < 700) q.placeholder = 'Search people or companies';
 render();
 setTimeout(() => document.body.classList.add('done'), 3500);   // safety net: always show everything
 let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { render(); applySearch(); }, 150); });
